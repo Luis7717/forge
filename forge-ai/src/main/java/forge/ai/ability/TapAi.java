@@ -97,6 +97,18 @@ public class TapAi extends TapAiBase {
                     Integer amount = lifeCost.convertAmount();
                     if (payer.getLife() > (amount + 1) && payer.canPayLife(amount, true, sa)) {
                         final int landsize = payer.getLandsInPlay().size() + 1;
+                        // Luis: below 12 life pay only if a card needs exactly this land to be cast now
+                        if (payer.getLife() - amount < 12) {
+                            boolean needed = false;
+                            for (Card c : payer.getCardsIn(ZoneType.Hand)) {
+                                if (!c.isLand() && c.getCMC() == landsize) {
+                                    needed = true;
+                                }
+                            }
+                            if (!needed) {
+                                return false;
+                            }
+                        }
                         // Check if the AI has enough lands to play the card
                         final CardCollection playable = CardLists.filter(
                                 payer.getCardsIn(ZoneType.Hand), CardPredicates.hasCMC(landsize));

@@ -40,6 +40,27 @@ public class CounterAi extends SpellAbilityAi {
             return new AiAbilityDecision(0, AiPlayDecision.TargetingFailed);
         }
 
+        // Luis: against triggered abilities, only counter the ones worth a card
+        // (last Saga chapter, cast triggers like cascade, the creature's own enters trigger - not evoke sacrifices)
+        SpellAbility topTrig = ComputerUtilAbility.getTopSpellAbilityOnStack(game, sa);
+        if (topTrig != null && topTrig.isTrigger() && topTrig.getTrigger() != null) {
+            forge.game.trigger.Trigger t = topTrig.getTrigger();
+            boolean worth = false;
+            if (t.isChapter()) {
+                worth = t.isLastChapter();
+            } else if (t.getMode() == forge.game.trigger.TriggerType.SpellCast) {
+                worth = true;
+            } else if (t.getMode() == forge.game.trigger.TriggerType.ChangesZone) {
+                String vc = t.getParam("ValidCard");
+                String desc = topTrig.getDescription();
+                worth = vc != null && vc.contains("Self") && "Battlefield".equals(t.getParam("Destination"))
+                        && (desc == null || !desc.contains("sacrifice"));
+            }
+            if (!worth) {
+                return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+            }
+        }
+
         if ("Force of Will".equals(sourceName)) {
             if (!SpecialCardAi.ForceOfWill.consider(ai, sa)) {
                 return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);

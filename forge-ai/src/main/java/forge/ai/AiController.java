@@ -584,6 +584,30 @@ public class AiController {
             return null;
         }
 
+        // Luis: first land of the game -> make sure a black 1-mana sorcery (Thoughtseize, Inquisition) can be cast on turn 1
+        if (landList.size() > 1 && player.getLandsInPlay().isEmpty()) {
+            boolean wantBlack = false;
+            for (Card c : player.getCardsIn(ZoneType.Hand)) {
+                if (!c.isLand() && c.getCMC() == 1 && c.isSorcery() && c.getColor().hasBlack()) {
+                    wantBlack = true;
+                }
+            }
+            if (wantBlack) {
+                for (Card l : landList) {
+                    if (l.getType().hasSubtype("Swamp")) {
+                        return l;
+                    }
+                }
+                for (Card l : landList) {
+                    String n = l.getName();
+                    if (n.equals("Marsh Flats") || n.equals("Polluted Delta") || n.equals("Flooded Strand")
+                            || n.equals("Bloodstained Mire") || n.equals("Verdant Catacombs") || n.equals("Scalding Tarn")) {
+                        return l;
+                    }
+                }
+            }
+        }
+
         CardCollection nonLandsInHand = CardLists.filter(player.getCardsIn(ZoneType.Hand), CardPredicates.NON_LANDS);
 
         // Some considerations for Momir/MoJhoSto
